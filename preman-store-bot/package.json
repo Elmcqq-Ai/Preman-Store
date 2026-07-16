@@ -1,0 +1,40 @@
+{
+  "name": "preman-store-bot",
+  "version": "1.0.0",
+  "description": "Production-ready Discord bot for Preman Store (GTA SA-MP digital services)",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:studio": "prisma studio"
+  },
+  "keywords": [
+    "discord",
+    "discord.js",
+    "bot",
+    "sa-mp",
+    "gta",
+    "preman-store"
+  ],
+  "author": "Preman Store",
+  "license": "MIT",
+  "dependencies": {
+    "@prisma/client": "^6.1.0",
+    "discord-html-transcripts": "^3.2.0",
+    "discord.js": "^14.17.0",
+    "dotenv": "^16.4.7",
+    "winston": "^3.17.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9",
+    "prisma": "^6.1.0"
+  }
+}

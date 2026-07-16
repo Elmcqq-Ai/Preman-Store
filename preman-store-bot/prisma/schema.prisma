@@ -1,0 +1,93 @@
+// Prisma schema for Preman Store Discord Bot.
+//
+// Design notes for PostgreSQL portability:
+// - All primary/foreign keys are Strings (Discord snowflake IDs) instead of
+//   autoincrement integers, so migrating to Postgres requires no key changes.
+// - No SQLite-only column types (e.g. `Json`) are used; complex data is stored
+//   as JSON strings when needed.
+// - `DateTime` and `String` are universally supported.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A staff member (or tracked user) with role & allow/deny flags.
+model Staff {
+  id           String   @id // Discord user ID
+  role         String   @default("STAFF") // STAFF | ADMIN | OWNER
+  isBlacklisted Boolean @default(false)
+  isWhitelisted Boolean @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tickets Ticket[] @relation("CustomerTickets")
+  claims  Ticket[] @relation("ClaimedBy")
+}
+
+/// A support ticket opened by a customer.
+model Ticket {
+  id          String   @id // Our sequential id, e.g. "ticket-001"
+  channelId   String   @unique
+  customerId  String
+  type        String // SA-MP Skin | Weapon | TXD | Logo | Thumbnail | Rendering | Other
+  status      String   @default("WAITING") // see constants.OrderStatus
+  claimedById String?
+  claimedBy   Staff?   @relation("ClaimedBy", fields: [claimedById], references: [id])
+  customer    Staff    @relation("CustomerTickets", fields: [customerId], references: [id])
+  createdAt   DateTime @default(now())
+  closedAt    DateTime?
+  transcriptPath String?
+
+  order   Order?
+  reviews Review[]
+}
+
+/// An order linked to a ticket.
+model Order {
+  id          String   @id @default(cuid())
+  ticketId    String   @unique
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  type        String
+  status      String   @default("WAITING")
+  price       Float?   @default(0)
+  paid        Boolean  @default(false)
+  deliveredAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  payment Payment?
+}
+
+/// Payment record for an order.
+model Payment {
+  id          String   @id @default(cuid())
+  orderId     String   @unique
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method      String // DANA | QRIS | BANK
+  verifiedBy  String? // staff user ID
+  verifiedAt  DateTime?
+  createdAt   DateTime @default(now())
+}
+
+/// Customer review submitted after a ticket closes.
+model Review {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId    String
+  rating    Int // 1..5
+  comment   String?
+  createdAt DateTime @default(now())
+}
+
+/// Key/value store for bot-level settings (kept portable; no Json column).
+model Setting {
+  key       String @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
